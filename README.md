@@ -20,6 +20,15 @@ The raw URL used by the MLCompete frontend is:
 https://raw.githubusercontent.com/olimpiada-ai-ro/ro-oai-assets/main/notebooks/mlcompete/problem-workspace.ipynb
 ```
 
+### Problem baselines
+
+Two more cells are tagged so the platform can tailor a notebook to a problem with a baseline (`metadata.mlcompete.schemaVersion` 2):
+
+- `mlcompete-solution` writes `{WORKSPACE}/solution.py`. When the problem has a baseline, MLCompete replaces this cell's body with the baseline, which must define `main(dataset_path, output_path)` and write a `submission.<ext>` file next to `solution.py`.
+- `mlcompete-submit` stays commented out by default. For a baseline problem outside a running competition, MLCompete makes it submit, so **Runtime → Run all** produces a first score.
+
+The cell in between runs `solution.py` and picks up the newest `submission.*` file it wrote.
+
 ## Validation
 
 Run the repository validator before publishing notebook changes:

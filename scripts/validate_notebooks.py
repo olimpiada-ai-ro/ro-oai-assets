@@ -16,6 +16,11 @@ WORKSPACE_NOTEBOOK = NOTEBOOK_ROOT / "mlcompete" / "problem-workspace.ipynb"
 WORKSPACE_PLACEHOLDER = "__MLCOMPETE_WORKSPACE_CODE__"
 API_BASE_URL_PLACEHOLDER = "__MLCOMPETE_API_BASE_URL__"
 WORKSPACE_BOOTSTRAP_TAG = "mlcompete-bootstrap"
+# MLCompete replaces these cells in the personalized notebook when the problem has a
+# baseline: the solution cell receives the baseline, the submit cell submits on Run all.
+WORKSPACE_SOLUTION_TAG = "mlcompete-solution"
+WORKSPACE_SUBMIT_TAG = "mlcompete-submit"
+SOLUTION_CELL_PREFIX = "%%writefile {WORKSPACE}/solution.py\n"
 
 REQUIRED_WORKSPACE_SNIPPETS = (
     "/colab/sessions/exchange",
@@ -123,7 +128,7 @@ def validate_workspace(notebook: dict[str, Any], raw: str) -> None:
     require(isinstance(metadata, dict), "metadata must be an object")
     mlcompete = metadata.get("mlcompete")
     require(isinstance(mlcompete, dict), "metadata.mlcompete must be an object")
-    require(mlcompete.get("schemaVersion") == 1, "metadata.mlcompete.schemaVersion must equal 1")
+    require(mlcompete.get("schemaVersion") == 2, "metadata.mlcompete.schemaVersion must equal 2")
 
     require(
         raw.count(WORKSPACE_PLACEHOLDER) == 1,
@@ -157,6 +162,28 @@ def validate_workspace(notebook: dict[str, Any], raw: str) -> None:
 
     for snippet in REQUIRED_WORKSPACE_SNIPPETS:
         require(snippet in source, f"required workspace integration is missing: {snippet}")
+
+    def single_tagged_code_cell(tag: str) -> int:
+        indexes = [
+            index
+            for index, cell in enumerate(cells)
+            if tag in cell.get("metadata", {}).get("tags", [])
+        ]
+        require(len(indexes) == 1, f"notebook must contain exactly one cell tagged {tag!r}")
+        require(cells[indexes[0]].get("cell_type") == "code", f"{tag!r} cell must be code")
+        return indexes[0]
+
+    bootstrap_index = cells.index(tagged_cells[0])
+    solution_index = single_tagged_code_cell(WORKSPACE_SOLUTION_TAG)
+    submit_index = single_tagged_code_cell(WORKSPACE_SUBMIT_TAG)
+    require(
+        bootstrap_index < solution_index < submit_index,
+        "the solution cell must follow the bootstrap cell and precede the submit cell",
+    )
+    require(
+        source_text(cells[solution_index]).startswith(SOLUTION_CELL_PREFIX),
+        "the solution cell must write {WORKSPACE}/solution.py",
+    )
 
     require(
         '_MLCOMPETE_RUNTIME_TOKEN = _exchange.pop("token")' in source,
