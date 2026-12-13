@@ -192,11 +192,36 @@ def validate_workspace(notebook: dict[str, Any], raw: str) -> None:
     require("os.environ[" not in source, "notebook must not persist credentials in environment variables")
 
 
+def validate_academy(path: Path, notebook: dict[str, Any], raw: str) -> None:
+    # Academy labs are standalone teaching material. MLCompete login and
+    # submission capabilities belong exclusively to the problem workspace.
+    match = re.fullmatch(r"([a-z0-9]+(?:-[a-z0-9]+)*)-(ro|en)\.ipynb", path.name)
+    if not match:
+        raise ValidationError("expected an Academy slug and language in the filename")
+    slug, locale = match.groups()
+    metadata = notebook.get("metadata")
+    require(isinstance(metadata, dict), "metadata must be an object")
+    require(metadata.get("academia") == {"schemaVersion": 1, "slug": slug, "locale": locale},
+            "metadata.academia must match the filename")
+    for token in (*REQUIRED_WORKSPACE_SNIPPETS, WORKSPACE_PLACEHOLDER, API_BASE_URL_PLACEHOLDER):
+        require(token not in raw, "Academy notebooks cannot contain workspace credentials or sessions")
+
+    sibling = path.with_name(f"{slug}-{'ro' if locale == 'en' else 'en'}.ipynb")
+    other, _ = load_notebook(sibling)
+    def code_cells(doc: dict[str, Any]) -> list[str]:
+        return [source_text(cell) for cell in doc.get("cells", []) if isinstance(cell, dict) and cell.get("cell_type") == "code"]
+
+    code = code_cells(notebook)
+    require(len(code) >= 2 and code == code_cells(other), "RO and EN must run the same code")
+
+
 def validate(path: Path) -> None:
     notebook, raw = load_notebook(path)
     validate_common(path, notebook, raw)
     if path == WORKSPACE_NOTEBOOK:
         validate_workspace(notebook, raw)
+    elif path.parent == NOTEBOOK_ROOT / "academia":
+        validate_academy(path, notebook, raw)
 
 
 def main() -> int:

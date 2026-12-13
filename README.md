@@ -29,6 +29,12 @@ Two more cells are tagged so the platform can tailor a notebook to a problem wit
 
 The cell in between runs `solution.py` and picks up the newest `submission.*` file it wrote.
 
+## Academia AI
+
+`notebooks/academia/{slug}-{ro,en}.ipynb` contains the public Google Colab copies of the teaching notebooks on [Academia AI](https://ai-academia.ro/ro/laborator#colab). Run them in order on a CPU. Examples use synthetic data and stay separate from the MLCompete workspace. No launch tickets, Drive mounts, Academy sessions or submissions are needed.
+
+The Academy repository maintains the original downloads. Publish only reviewed, output-free files from `apps/web/public/notebooks`. Each pair shares identical Python cells and has `metadata.academia` with schema version 1, slug and locale. Run the validator, push the reviewed assets, then pin the resulting commit in the Academy notebook registry. Never copy the private course catalog, exercise tests, credentials or student files here.
+
 ## Validation
 
 Run the repository validator before publishing notebook changes:
